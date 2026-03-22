@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+
+{% block title %}Đơn hàng #{{ order.order_code }} - Fuji Fruit{% endblock %}
+
+{# Import order helpers for consistent status display #}
+{% from 'site/_order_helpers.html' import render_user_order_status, render_user_payment_status,
+render_user_payment_method %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('site.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">Đơn hàng #{{ order.order_code }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Order Info -->
+        <div class="col-lg-8">
+            <!-- Order Header -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">Đơn hàng #{{ order.order_code }}</h4>
+                        <div>
+                            {{ render_user_order_status(order) }}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Thông tin khách hàng:</h6>
+                            <p class="mb-1"><strong>{{ order.customer_name }}</strong></p>
+                            <p class="mb-1">{{ order.phone }}</p>
+                            <p class="mb-0">{{ order.address }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Thông tin đơn hàng:</h6>
+                            <p class="mb-1">Ngày đặt: {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                            <p class="mb-1">Thanh toán: {{ render_user_payment_method(order) }}</p>
+                            <p class="mb-0">Trạng thái thanh toán: {{ render_user_payment_status(order) }}</p>
+                            {% if order.status in ['confirmed', 'fulfilled'] %}
+                            <div class="alert alert-info mt-2 mb-0">
+                                <i class="bi bi-truck"></i> <strong>Thông tin giao hàng:</strong><br>
+                                <small>
+                                    {% if order.status == 'fulfilled' %}
+                                    Đang giao từ <strong>Thái Nguyên</strong> đến <strong>{{ order.province if order.province else 'địa chỉ của bạn' }}</strong>
+                                    {% elif order.status == 'confirmed' %}
+                                    Đơn hàng đang được chuẩn bị để giao
+                                    {% endif %}
+                                    <br>Dự kiến giao trong <strong>1-2 ngày</strong>
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Sản phẩm đã đặt</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Đơn giá</th>
+                                    <th>Số lượng</th>
+                                    <th>Thành tiền</th>
+                                    {% if can_review %}
+                                    <th>Đánh giá</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product and item.product.image_url %}
+                                            <img src="{{ item.product.image_url }}" class="img-thumbnail me-3"
+                                                style="width: 50px; height: 50px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="bg-light rounded me-3 d-flex align-items-center justify-content-center"
+                                                style="width: 50px; height: 50px; font-size: 0.8rem; color: #6c757d;">
+                                                No Image
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product_name }}</h6>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle">{{ "{:,.0f}".format(item.unit_price) }} đ</td>
+                                    <td class="align-middle">{{ item.qty }}</td>
+                                    <td class="align-middle">{{ "{:,.0f}".format(item.line_total) }} đ</td>
+                                    {% if can_review %}
+                                    <td class="align-middle">
+                                        {% if review_status.get(item.product_id, False) %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> Đã đánh giá
+                                        </span>
+                                        {% else %}
+                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#reviewModal{{ item.id }}">
+                                            <i class="bi bi-star"></i> Đánh giá
+                                        </button>
+                                        {% endif %}
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Timeline -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Lịch sử đơn hàng</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for event in timeline %}
+                        <div class="timeline-item d-flex mb-3">
+                            <div class="timeline-marker">
+                                {% if event.event_type in ['completed', 'admin_confirmed', 'payment_confirmed'] %}
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                {% elif event.event_type == 'delivered' %}
+                                <i class="bi bi-truck text-info"></i>
+                                {% elif event.event_type == 'placed' %}
+                                <i class="bi bi-clock text-warning"></i>
+                                {% elif event.event_type == 'cancelled' %}
+                                <i class="bi bi-x-circle text-danger"></i>
+                                {% elif event.event_type == 'restocked' %}
+                                <i class="bi bi-arrow-repeat text-info"></i>
+                                {% else %}
+                                <i class="bi bi-circle text-primary"></i>
+                                {% endif %}
+                            </div>
+                            <div class="timeline-content ms-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-1">
+                                        {% if event.event_type == 'placed' %}
+                                        Đặt hàng
+                                        {% elif event.event_type == 'payment_confirmed' %}
+                                        Đã xác nhận thanh toán
+                                        {% elif event.event_type == 'admin_confirmed' %}
+                                        Đã xác nhận đơn hàng
+                                        {% elif event.event_type == 'shipping_started' %}
+                                        Bắt đầu vận chuyển
+                                        {% elif event.event_type == 'delivered' %}
+                                        Đã giao hàng
+                                        {% elif event.event_type == 'completed' %}
+                                        Đã giao hàng
+                                        {% elif event.event_type == 'cancelled' %}
+                                        Đã hủy
+                                        {% elif event.event_type == 'restocked' %}
+                                        Đã hoàn kho
+                                        {% else %}
+                                        {{ event.event_type }}
+                                        {% endif %}
+                                    </h6>
+                                    <small class="text-muted">{{ event.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+                                </div>
+                                {% if event.note %}
+                                <p class="mb-0 text-muted">{{ event.note }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Tổng kết đơn hàng</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tạm tính:</span>
+                        <span>{{ "{:,.0f}".format(order.subtotal if order.subtotal else 0) }} đ</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Phí vận chuyển:</span>
+                        <span>{{ "{:,.0f}".format(order.shipping_fee if order.shipping_fee else 0) }} đ</span>
+                    </div>
+
+                    {% if order.discount_amount and order.discount_amount > 0 %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Giảm giá{% if order.discount_code %} ({{ order.discount_code }}){% endif %}:</span>
+                        <span class="text-success">-{{ "{:,.0f}".format(order.discount_amount) }} đ</span>
+                    </div>
+                    {% endif %}
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Tổng cộng:</strong>
+                        <strong class="text-primary">{{ "{:,.0f}".format(order.grand_total) }} đ</strong>
+                    </div>
+
+                    {% if loyalty_points_balance is not none %}
+                    <hr>
+
+                    <div class="mb-3">
+                        <h6 class="mb-2"><i class="bi bi-star-fill"></i> Điểm tích lũy</h6>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Điểm hiện tại:</span>
+                            <span>{{ loyalty_points_balance }} điểm</span>
+                        </div>
+                        {% if loyalty_points_for_order and loyalty_points_for_order > 0 %}
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Điểm từ đơn này:</span>
+                            {% if loyalty_points_awarded %}
+                                <span class="text-success">+{{ loyalty_points_awarded_value }} điểm (đã cộng)</span>
+                            {% else %}
+                                <span class="text-muted">+{{ loyalty_points_for_order }} điểm (chờ cộng)</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% if loyalty_points_note %}
+                        <small class="text-muted d-block mt-1">{{ loyalty_points_note }}</small>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Cancel Order Button -->
+                    {% if order.status in ['pending_payment', 'waiting_admin_confirmation'] %}
+                    <div class="d-grid mb-3">
+                        <button type="button" class="btn btn-outline-danger" onclick="showCancelModal()">
+                            <i class="bi bi-x-circle"></i> Hủy đơn hàng
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <!-- MoMo Payment Status -->
+                    {% if order.payment_method == 'MOMO' and order.payment_status == 'unpaid' and order.status ==
+                    'pending_payment' %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-wallet2"></i>
+                        <strong>Đang chờ thanh toán MoMo</strong>
+                        <p class="mb-0 mt-2"><small>Nếu bạn đã thanh toán, vui lòng đợi hệ thống xác nhận. Thông thường
+                                sẽ mất 1-2 phút.</small></p>
+                    </div>
+                    {% elif order.payment_method == 'MOMO' and order.payment_status == 'paid' %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <strong>Đã thanh toán qua MoMo</strong>
+                        {% if order.momo_trans_id %}
+                        <p class="mb-0 mt-1"><small>Mã giao dịch: {{ order.momo_trans_id }}</small></p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Order Completion Button -->
+                    {% if order.status == 'fulfilled' %}
+                    <div class="alert alert-info mb-3">
+                        <i class="bi bi-truck"></i> <strong>Đang giao hàng</strong><br>
+                        <small>
+                            Đơn hàng đang được giao từ Thái Nguyên đến {{ order.province if order.province else 'địa chỉ của bạn' }}. Dự kiến giao trong 1-2 ngày.
+                        </small>
+                    </div>
+                    <div class="d-grid mb-3">
+                        <button type="button" class="btn btn-success" onclick="confirmReceipt()">
+                            <i class="bi bi-check-circle"></i> Đã nhận đơn hàng
+                        </button>
+                    </div>
+                    <div class="alert alert-warning">
+                        <small>
+                            <i class="bi bi-info-circle"></i>
+                            Vui lòng bấm "Đã nhận đơn hàng" sau khi nhận được hàng để hoàn tất đơn hàng và nhận điểm tích lũy.
+                        </small>
+                    </div>
+                    {% elif order.status == 'completed' %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill"></i> <strong>Đã hoàn thành</strong><br>
+                        <small>Cảm ơn bạn đã mua hàng tại Fuji Fruit!</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Support Info -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6><i class="bi bi-headset"></i> Hỗ trợ khách hàng</h6>
+                    <p class="mb-1">Hotline: 0983663203</p>
+                    <p class="mb-0">Email: Namnam17082003@gmail.com</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Hủy đơn hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('site.cancel_order_view', order_code=order.order_code) }}">
+                <div class="modal-body">
+                    <p>Bạn có chắc chắn muốn hủy đơn hàng <strong>#{{ order.order_code }}</strong> không?</p>
+                    <div class="mb-3">
+                        <label for="cancelNote" class="form-label">Lý do hủy (tùy chọn):</label>
+                        <textarea class="form-control" id="cancelNote" name="note" rows="3"
+                            placeholder="Nhập lý do hủy đơn hàng..."></textarea>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Lưu ý:</strong> Sau khi hủy, đơn hàng sẽ không thể khôi phục và số lượng sản phẩm sẽ
+                        được hoàn lại kho.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Review Modals -->
+{% if can_review %}
+{% for item in order.items %}
+{% if not review_status.get(item.product_id, False) %}
+<div class="modal fade" id="reviewModal{{ item.id }}" tabindex="-1" aria-labelledby="reviewModalLabel{{ item.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('site.submit_order_review', order_code=order.order_code) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                
+                <div class="modal-header">
+                    <h5 class="modal-title" id="reviewModalLabel{{ item.id }}">
+                        Đánh giá sản phẩm: {{ item.product_name }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Đánh giá của bạn <span class="text-danger">*</span></label>
+                        <div class="star-rating">
+                            <input type="radio" id="star5-{{ item.id }}" name="rating" value="5" required>
+                            <label for="star5-{{ item.id }}" title="5 sao">★</label>
+                            
+                            <input type="radio" id="star4-{{ item.id }}" name="rating" value="4">
+                            <label for="star4-{{ item.id }}" title="4 sao">★</label>
+                            
+                            <input type="radio" id="star3-{{ item.id }}" name="rating" value="3">
+                            <label for="star3-{{ item.id }}" title="3 sao">★</label>
+                            
+                            <input type="radio" id="star2-{{ item.id }}" name="rating" value="2">
+                            <label for="star2-{{ item.id }}" title="2 sao">★</label>
+                            
+                            <input type="radio" id="star1-{{ item.id }}" name="rating" value="1">
+                            <label for="star1-{{ item.id }}" title="1 sao">★</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reviewContent{{ item.id }}" class="form-label">Nhận xét của bạn</label>
+                        <textarea class="form-control" id="reviewContent{{ item.id }}" name="content" 
+                                  rows="4" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..."></textarea>
+                        <small class="text-muted">Tùy chọn - nhưng nhận xét của bạn sẽ giúp ích cho người mua khác!</small>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Gửi đánh giá
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function showCancelModal() {
+        const modal = new bootstrap.Modal(document.getElementById('cancelOrderModal'));
+        modal.show();
+    }
+
+    function confirmReceipt() {
+        if (confirm('Xác nhận rằng bạn đã nhận được đơn hàng? Đơn hàng sẽ được đánh dấu hoàn thành và bạn sẽ nhận được điểm tích lũy.')) {
+            fetch(`/user/orders/{{ order.order_code }}/confirm-received`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Lỗi: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('Có lỗi xảy ra: ' + error.message);
+                });
+        }
+    }
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline-item {
+        position: relative;
+    }
+
+    .timeline-marker {
+        min-width: 20px;
+    }
+
+    .timeline-content {
+        flex: 1;
+    }
+
+    .timeline-item:not(:last-child) .timeline-content::after {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 30px;
+        bottom: -20px;
+        width: 2px;
+        background-color: #dee2e6;
+    }
+
+    /* Star Rating Styles */
+    .star-rating {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        font-size: 2rem;
+        gap: 0.25rem;
+    }
+
+    .star-rating input[type="radio"] {
+        display: none;
+    }
+
+    .star-rating label {
+        color: #ddd;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .star-rating label:hover,
+    .star-rating label:hover ~ label,
+    .star-rating input[type="radio"]:checked ~ label {
+        color: #ffc107;
+    }
+
+    .star-rating input[type="radio"]:checked ~ label {
+        color: #ffc107;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,82 @@
+{# Macro for user order status display #}
+
+{% macro render_user_order_status(order) %}
+{% if order.status == 'cancelled' %}
+<span class="badge bg-danger">
+    <i class="bi bi-x-circle"></i> Đã hủy
+</span>
+{% elif order.status == 'pending' %}
+<span class="badge bg-warning text-dark">
+    <i class="bi bi-clock"></i> Đang chờ xử lý
+</span>
+{% elif order.status == 'waiting_admin_confirmation' %}
+<span class="badge bg-warning text-dark">
+    <i class="bi bi-hourglass-split"></i> Chờ xác nhận
+</span>
+{% elif order.status == 'confirmed' %}
+<span class="badge bg-info">
+    <i class="bi bi-check-circle"></i> Đã xác nhận
+</span>
+{% elif order.status == 'fulfilled' %}
+{# Đơn hàng đang được giao, chờ khách hàng xác nhận #}
+<span class="badge bg-primary">
+    <i class="bi bi-truck"></i> Đang giao hàng
+</span>
+{% elif order.status == 'completed' %}
+{# Khách hàng đã xác nhận nhận hàng #}
+<span class="badge bg-success">
+    <i class="bi bi-check-circle-fill"></i> Đã giao hàng
+</span>
+{% else %}
+<span class="badge bg-secondary">{{ order.status }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro render_user_payment_status(order) %}
+{% if order.payment_status == 'paid' or order.payment_status == 'momo_paid' %}
+<span class="badge bg-success">Đã thanh toán</span>
+{% elif order.payment_method == 'MOMO' and order.payment_status == 'unpaid' %}
+<span class="badge bg-warning text-dark">Chờ thanh toán MoMo</span>
+{% elif order.payment_method == 'COD' and order.status == 'fulfilled' %}
+<span class="badge bg-warning text-dark">Thanh toán khi nhận hàng</span>
+{% else %}
+<span class="badge bg-danger">Chưa thanh toán</span>
+{% endif %}
+{% endmacro %}
+
+{% macro render_user_payment_method(order) %}
+{% if order.payment_method == 'COD' %}
+<span class="badge bg-warning text-dark">Thanh toán khi nhận hàng</span>
+{% elif order.payment_method == 'MOMO' %}
+<span class="badge bg-danger"><i class="bi bi-wallet2"></i> MoMo</span>
+{% else %}
+<span class="badge bg-secondary">{{ order.payment_method }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro render_user_actions(order) %}
+<div class="btn-group-vertical d-grid gap-1">
+    <a href="{{ url_for('site.order_detail', order_code=order.order_code) }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-eye"></i> Xem chi tiết
+    </a>
+
+    {# User can cancel pending or confirmed orders #}
+    {% if order.status in ['pending', 'confirmed'] %}
+    <button type="button" class="btn btn-outline-danger btn-sm" onclick="showCancelModal('{{ order.order_code }}')">
+        <i class="bi bi-x-circle"></i> Hủy đơn hàng
+    </button>
+    {% endif %}
+
+    {# User can pay for unpaid MoMo orders #}
+    {% if order.payment_method == 'MOMO' and order.payment_status == 'unpaid' and order.status != 'cancelled' %}
+    <span class="badge bg-warning text-dark">Đang chờ thanh toán MoMo</span>
+    {% endif %}
+
+    {# User can confirm receipt for orders being delivered #}
+    {% if order.status == 'fulfilled' %}
+    <button type="button" class="btn btn-outline-success btn-sm" onclick="confirmReceived('{{ order.order_code }}')">
+        <i class="bi bi-check-circle"></i> Đã nhận hàng
+    </button>
+    {% endif %}
+</div>
+{% endmacro %}

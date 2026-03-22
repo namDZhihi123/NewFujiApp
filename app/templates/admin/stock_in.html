@@ -1,0 +1,128 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Nhập kho - Admin{% endblock %}
+{% block page_title %}Nhập kho{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Form -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-arrow-down me-2"></i>Nhập hàng vào kho
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <div class="mb-3">
+                            <label for="movement_date" class="form-label">Ngày nhập <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="movement_date" name="movement_date" 
+                                   value="{{ today }}" max="{{ today }}" required>
+                            <small class="text-muted">Ngày thực hiện nhập hàng vào kho</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="product_id" class="form-label">Sản phẩm <span class="text-danger">*</span></label>
+                            <select class="form-select" id="product_id" name="product_id" required>
+                                <option value="">-- Chọn sản phẩm --</option>
+                                {% for product in products %}
+                                <option value="{{ product.id }}">{{ product.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="quantity" class="form-label">Số lượng <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" 
+                                       min="1" required placeholder="Nhập số lượng">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="unit_cost" class="form-label">Giá nhập (VNĐ)</label>
+                                <input type="number" class="form-control" id="unit_cost" name="unit_cost" 
+                                       min="0" step="1000" placeholder="VD: 100000">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="supplier_id" class="form-label">Nhà cung cấp</label>
+                                <select class="form-select" id="supplier_id" name="supplier_id">
+                                    <option value="">-- Chọn NCC --</option>
+                                    {% for supplier in suppliers %}
+                                    <option value="{{ supplier.id }}" data-country="{{ supplier.country }}">
+                                        {{ supplier.name }}{% if supplier.country %} ({{ supplier.country }}){% endif %}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="origin_country" class="form-label">Xuất xứ</label>
+                                <input type="text" class="form-control" id="origin_country" name="origin_country"
+                                       placeholder="VD: Việt Nam, Mỹ, Nhật Bản...">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Ghi chú</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" 
+                                      placeholder="Ghi chú thêm (nếu có)"></textarea>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check me-2"></i>Xác nhận nhập kho
+                            </button>
+                            <a href="{{ url_for('admin.stock_history') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Quay lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-link me-2"></i>Liên kết nhanh</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin.stock_out') }}" class="btn btn-outline-danger">
+                            <i class="fas fa-arrow-up me-2"></i>Xuất kho
+                        </a>
+                        <a href="{{ url_for('admin.stock_history') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-history me-2"></i>Lịch sử kho
+                        </a>
+                        <a href="{{ url_for('admin.stock_statistics') }}" class="btn btn-outline-info">
+                            <i class="fas fa-chart-bar me-2"></i>Thống kê
+                        </a>
+                        <a href="{{ url_for('admin.suppliers') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-truck me-2"></i>Nhà cung cấp
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-fill origin country when supplier is selected
+document.getElementById('supplier_id').addEventListener('change', function() {
+    const selected = this.options[this.selectedIndex];
+    const country = selected.dataset.country;
+    if (country) {
+        document.getElementById('origin_country').value = country;
+    }
+});
+</script>
+{% endblock %}

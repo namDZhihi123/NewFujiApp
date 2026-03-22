@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}Sản phẩm - Fuji Fruit{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('site.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">Sản phẩm</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>Tất cả sản phẩm</h1>
+            <p class="text-muted">{{ total }} sản phẩm</p>
+        </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <!-- Search -->
+                        <div class="col-md-3">
+                            <label class="form-label">Tìm kiếm<small class="text-success ms-1">(Tự động)</small></label>
+                            <div class="position-relative">
+                                <input type="text" class="form-control" id="searchInput" name="q" value="{{ q }}" 
+                                       placeholder="Nhập từ khóa (VD: thanh long)..."
+                                       autocomplete="off">
+                                <div id="searchSuggestions" class="position-absolute bg-white border rounded mt-1" 
+                                     style="top: 100%; left: 0; right: 0; display: none; max-height: 300px; overflow-y: auto; z-index: 1000;">
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Gõ để tìm, bộ lọc sẽ tự động reset</small>
+                        </div>
+                        
+                        <!-- Category filter -->
+                        <div class="col-md-3">
+                            <label class="form-label">Danh mục</label>
+                            <select name="category" class="form-select">
+                                <option value="">Tất cả danh mục</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" {% if category_id == category.id %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Price filters -->
+                        <div class="col-md-2">
+                            <label class="form-label">Giá từ</label>
+                            <input type="number" class="form-control" name="price_min" value="{{ price_min }}" 
+                                   placeholder="0">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Giá đến</label>
+                            <input type="number" class="form-control" name="price_max" value="{{ price_max }}" 
+                                   placeholder="999,999">
+                        </div>
+                        
+                        <!-- Sort -->
+                        <div class="col-md-2">
+                            <label class="form-label">Sắp xếp</label>
+                            <select name="sort" class="form-select">
+                                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Mới nhất</option>
+                                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Cũ nhất</option>
+                                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Giá tăng dần</option>
+                                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Giá giảm dần</option>
+                                <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Tên A-Z</option>
+                                <option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Tên Z-A</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-search"></i> Tìm kiếm
+                            </button>
+                            <a href="{{ url_for('site.products') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise"></i> Đặt lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Filters -->
+    {% if q or category_id or price_min or price_max %}
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="text-muted">Bộ lọc đang áp dụng:</span>
+                
+                {% if q %}
+                <span class="badge bg-primary">
+                    Tìm kiếm: "{{ q }}"
+                    <a href="{{ url_for('site.products', category=category_id, price_min=price_min, price_max=price_max, sort=sort) }}" 
+                       class="text-white ms-1">×</a>
+                </span>
+                {% endif %}
+                
+                {% if selected_category %}
+                <span class="badge bg-info">
+                    Danh mục: {{ selected_category.name }}
+                    <a href="{{ url_for('site.products', q=q, price_min=price_min, price_max=price_max, sort=sort) }}" 
+                       class="text-white ms-1">×</a>
+                </span>
+                {% endif %}
+                
+                {% if price_min %}
+                <span class="badge bg-warning">
+                    Giá từ: {{ "{:,}".format(price_min) }}đ
+                    <a href="{{ url_for('site.products', q=q, category=category_id, price_max=price_max, sort=sort) }}" 
+                       class="text-white ms-1">×</a>
+                </span>
+                {% endif %}
+                
+                {% if price_max %}
+                <span class="badge bg-warning">
+                    Giá đến: {{ "{:,}".format(price_max) }}đ
+                    <a href="{{ url_for('site.products', q=q, category=category_id, price_min=price_min, sort=sort) }}" 
+                       class="text-white ms-1">×</a>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Products Grid -->
+    <div class="row">
+        {% for product in items %}
+        <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+            {% include '_partials/product_card.html' %}
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <h4>Không tìm thấy sản phẩm</h4>
+                <p>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
+                <a href="{{ url_for('site.products') }}" class="btn btn-primary">
+                    Xem tất cả sản phẩm
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if items %}
+        {% include '_partials/pagination.html' %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add to cart functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const addToCartBtns = document.querySelectorAll('.add-to-cart-btn');
+    
+    addToCartBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            
+            fetch('/cart/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    qty: 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update cart count in navbar
+                    const cartBadge = document.querySelector('.navbar .badge');
+                    if (cartBadge) {
+                        cartBadge.textContent = data.cart_count;
+                    } else if (data.cart_count > 0) {
+                        const cartLink = document.querySelector('.navbar a[href*="cart"]');
+                        cartLink.innerHTML += ` <span class="badge bg-danger">${data.cart_count}</span>`;
+                    }
+                    
+                    // Show success message
+                    alert(data.message);
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra');
+            });
+        });
+    });
+
+    // Quick filter buttons
+    const quickFilters = document.querySelectorAll('.quick-filter');
+    quickFilters.forEach(filter => {
+        filter.addEventListener('click', function() {
+            const category = this.dataset.category;
+            const url = new URL(window.location);
+            url.searchParams.set('category', category);
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        });
+    });
+
+    // Auto-submit search when user types
+    const searchInput = document.querySelector('input[name="q"]');
+    const suggestionsBox = document.getElementById('searchSuggestions');
+    
+    if (searchInput) {
+        let searchTimeout;
+        let debounceDelay = 300;
+        
+        searchInput.addEventListener('input', function() {
+            // Clear previous timeout
+            clearTimeout(searchTimeout);
+            
+            const searchValue = this.value.trim();
+            
+            if (searchValue.length > 0) {
+                // Show suggestions
+                debounceDelay = 500; // Wait a bit longer before submitting form
+                fetchSearchSuggestions(searchValue);
+                
+                // Debounce: submit after user stops typing
+                searchTimeout = setTimeout(() => {
+                    // Clear category and price filters when searching
+                    document.querySelector('select[name="category"]').value = '';
+                    document.querySelector('input[name="price_min"]').value = '';
+                    document.querySelector('input[name="price_max"]').value = '';
+                    
+                    // Submit the form
+                    document.querySelector('form').submit();
+                }, 800);
+            } else {
+                // Hide suggestions if empty
+                suggestionsBox.style.display = 'none';
+            }
+        });
+        
+        // Also submit on Enter key
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                clearTimeout(searchTimeout);
+                suggestionsBox.style.display = 'none';
+                
+                // Clear filters
+                document.querySelector('select[name="category"]').value = '';
+                document.querySelector('input[name="price_min"]').value = '';
+                document.querySelector('input[name="price_max"]').value = '';
+                
+                // Submit form
+                document.querySelector('form').submit();
+                e.preventDefault();
+            }
+        });
+        
+        // Hide suggestions on blur
+        searchInput.addEventListener('blur', function() {
+            setTimeout(() => {
+                suggestionsBox.style.display = 'none';
+            }, 200);
+        });
+        
+        // Show suggestions on focus if input has value
+        searchInput.addEventListener('focus', function() {
+            if (this.value.trim().length > 0) {
+                fetchSearchSuggestions(this.value.trim());
+            }
+        });
+    }
+    
+    function fetchSearchSuggestions(query) {
+        if (!query) {
+            suggestionsBox.style.display = 'none';
+            return;
+        }
+        
+        fetch(`/api/v1/products/search/suggestions?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.results && data.results.length > 0) {
+                    renderSuggestions(data.results, query);
+                } else {
+                    suggestionsBox.innerHTML = '<div class="p-3 text-muted text-center">Không tìm thấy sản phẩm</div>';
+                    suggestionsBox.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching suggestions:', error);
+                suggestionsBox.style.display = 'none';
+            });
+    }
+    
+    function renderSuggestions(products, query) {
+        let html = '';
+        products.forEach((product, index) => {
+            const name = product.name;
+            // Highlight matching text
+            const regex = new RegExp(`(${query})`, 'gi');
+            const highlightedName = name.replace(regex, '<strong class="text-success">$1</strong>');
+            
+            html += `
+                <div class="p-2 border-bottom d-flex align-items-center suggestion-item" 
+                     style="cursor: pointer; transition: background-color 0.2s;" 
+                     onmouseover="this.style.backgroundColor='#f8f9fa'"
+                     onmouseout="this.style.backgroundColor='transparent'"
+                     onclick="selectSuggestion('${product.slug}', '${name.replace(/'/g, "\\'")}')">
+                    <img src="${product.image_url || '/static/images/placeholder.png'}" 
+                         alt="${name}" 
+                         style="width: 40px; height: 40px; object-fit: cover; margin-right: 12px; border-radius: 4px;">
+                    <div class="flex-grow-1">
+                        <div style="font-size: 0.95rem;">${highlightedName}</div>
+                        <small class="text-muted">${Number(product.price).toLocaleString('vi-VN')}đ</small>
+                    </div>
+                </div>
+            `;
+        });
+        
+        suggestionsBox.innerHTML = html;
+        suggestionsBox.style.display = 'block';
+    }
+    
+    function selectSuggestion(slug, name) {
+        searchInput.value = name;
+        suggestionsBox.style.display = 'none';
+        
+        // Clear filters
+        document.querySelector('select[name="category"]').value = '';
+        document.querySelector('input[name="price_min"]').value = '';
+        document.querySelector('input[name="price_max"]').value = '';
+        
+        // Submit form
+        document.querySelector('form').submit();
+    }
+});
+</script>
+{% endblock %}

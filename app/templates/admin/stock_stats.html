@@ -1,0 +1,209 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Thống kê kho - Admin{% endblock %}
+{% block page_title %}Thống kê kho{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Period Filter -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{{ url_for('admin.stock_in') }}" class="btn btn-success me-2">
+                <i class="fas fa-arrow-down me-2"></i>Nhập kho
+            </a>
+            <a href="{{ url_for('admin.stock_out') }}" class="btn btn-danger me-2">
+                <i class="fas fa-arrow-up me-2"></i>Xuất kho
+            </a>
+            <a href="{{ url_for('admin.stock_history') }}" class="btn btn-primary">
+                <i class="fas fa-history me-2"></i>Lịch sử
+            </a>
+        </div>
+        <div class="btn-group">
+            <a href="?period=7" class="btn btn-outline-secondary {{ 'active' if period == '7' }}">7 ngày</a>
+            <a href="?period=30" class="btn btn-outline-secondary {{ 'active' if period == '30' }}">30 ngày</a>
+            <a href="?period=90" class="btn btn-outline-secondary {{ 'active' if period == '90' }}">90 ngày</a>
+            <a href="?period=all" class="btn btn-outline-secondary {{ 'active' if period == 'all' }}">Tất cả</a>
+        </div>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Tổng nhập</h6>
+                            <h2 class="mb-0">{{ "{:,}".format(stats.total_in) }}</h2>
+                            <small>sản phẩm</small>
+                        </div>
+                        <i class="fas fa-arrow-down fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Giá trị nhập</h6>
+                            <h2 class="mb-0">{{ "{:,.0f}".format(stats.total_in_value / 1000000) }}M</h2>
+                            <small>VNĐ</small>
+                        </div>
+                        <i class="fas fa-money-bill fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Xuất (hư/điều chỉnh)</h6>
+                            <h2 class="mb-0">{{ "{:,}".format(stats.total_out) }}</h2>
+                            <small>sản phẩm</small>
+                        </div>
+                        <i class="fas fa-arrow-up fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Hư hỏng/Hủy</h6>
+                            <h2 class="mb-0">{{ "{:,}".format(stats.total_waste) }}</h2>
+                            <small>sản phẩm</small>
+                        </div>
+                        <i class="fas fa-trash fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Top Products Imported -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-trophy me-2 text-warning"></i>Top sản phẩm nhập</h6>
+                </div>
+                <div class="card-body">
+                    {% if stats.top_products_in %}
+                    <ul class="list-group list-group-flush">
+                        {% for item in stats.top_products_in %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ item.product_name }}</span>
+                            <span class="badge bg-success">{{ item.total_qty }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Suppliers -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-truck me-2 text-primary"></i>Top nhà cung cấp</h6>
+                </div>
+                <div class="card-body">
+                    {% if stats.top_suppliers %}
+                    <ul class="list-group list-group-flush">
+                        {% for item in stats.top_suppliers %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ item.supplier_name }}</span>
+                            <span class="badge bg-primary">{{ item.total_qty }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- By Country -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-globe me-2 text-info"></i>Theo xuất xứ</h6>
+                </div>
+                <div class="card-body">
+                    {% if stats.by_country %}
+                    <ul class="list-group list-group-flush">
+                        {% for item in stats.by_country %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ item.country }}</span>
+                            <span class="badge bg-info">{{ item.total_qty }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Low Stock Alert -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Sản phẩm tồn kho thấp (< 10)</h6>
+                </div>
+                <div class="card-body">
+                    {% if stats.low_stock %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Tồn kho</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in stats.low_stock %}
+                                <tr>
+                                    <td>{{ item.product_name }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if item.qty_on_hand < 5 else 'warning' }}">
+                                            {{ item.qty_on_hand }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('admin.stock_in') }}?product_id={{ item.product_id }}" 
+                                           class="btn btn-sm btn-success">
+                                            <i class="fas fa-plus me-1"></i>Nhập kho
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        Tất cả sản phẩm đều có đủ tồn kho
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

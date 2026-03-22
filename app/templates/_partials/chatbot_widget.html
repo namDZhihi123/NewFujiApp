@@ -1,0 +1,938 @@
+<!-- Contact + Chatbot Widget -->
+<div id="chatbotWidget" class="chatbot-widget">
+    <!-- Floating buttons -->
+    <div class="chatbot-fab-stack">
+        <a id="zaloContact" class="zalo-toggle" href="https://zalo.me/0983663203" target="_blank" rel="noopener" aria-label="Liên hệ Zalo 0983663203" title="Liên hệ Zalo: 0983663203">
+            <span class="zalo-text">zalo</span>
+        </a>
+
+        <!-- Chat Icon -->
+        <div id="chatbotToggle" class="chatbot-toggle" aria-label="Mở chatbot" title="Chat với AI">
+            <i class="fas fa-comments"></i>
+            <span class="chatbot-badge" id="chatbotBadge" style="display: none;">1</span>
+        </div>
+    </div>
+    
+    <!-- Chat Window -->
+    <div id="chatbotWindow" class="chatbot-window" style="display: none;">
+        <div class="chatbot-header">
+            <div class="chatbot-title">
+                <i class="fas fa-robot"></i>
+                <span>Chat Bot - Fuji Fruit</span>
+            </div>
+            <button id="chatbotClose" class="chatbot-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="chatbot-message bot">
+                <div class="chatbot-message-content">
+                    Xin chào! Tôi là trợ lý AI của Fuji Fruit. Tôi có thể giúp bạn tìm kiếm hoa quả, thông tin sản phẩm, hoặc trả lời các câu hỏi về cửa hàng. Bạn có thể hỏi về: trái cây theo loại, giá cả, sản phẩm giảm giá, combo quà tặng, v.v. Bạn cần hỗ trợ gì?
+                </div>
+                <div class="chatbot-message-time">
+                    <span id="initialMessageTime"></span>
+                </div>
+            </div>
+            <div class="chatbot-suggestions" id="chatbotSuggestions">
+                <div class="chatbot-suggestion-title">Câu hỏi gợi ý:</div>
+                <button class="chatbot-suggestion-btn" data-message="Tôi muốn mua các loại giỏ quà đẹp">
+                    <i class="fas fa-gift"></i>
+                    <span>Tôi muốn mua các loại giỏ quà đẹp</span>
+                </button>
+                <button class="chatbot-suggestion-btn" data-message="Tôi muốn được tư vấn về loại quả để tặng biếu">
+                    <i class="fas fa-apple-alt"></i>
+                    <span>Tôi muốn được tư vấn về loại quả để tặng biếu</span>
+                </button>
+                <button class="chatbot-suggestion-btn" data-message="Có những loại trái cây nào phù hợp để chơi tết?">
+                    <i class="fas fa-shopping-basket"></i>
+                    <span>Có những loại trái cây nào phù hợp để chơi tết?</span>
+                </button>
+                <button class="chatbot-suggestion-btn" data-message="Có sản phẩm nào đang giảm giá không?">
+                    <i class="fas fa-tags"></i>
+                    <span>Có sản phẩm nào đang giảm giá không?</span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="chatbot-typing" id="chatbotTyping" style="display: none;">
+            <div class="chatbot-typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <span>Bot đang trả lời...</span>
+        </div>
+        
+        <div class="chatbot-input">
+            <form id="chatbotForm">
+                <input type="text" id="chatbotInput" placeholder="Nhập tin nhắn của bạn..." autocomplete="off">
+                <button type="submit" id="chatbotSend">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Chatbot Widget Styles */
+.chatbot-widget {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 1000;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.chatbot-fab-stack {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+}
+
+.zalo-toggle {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #0b63ff 0%, #2d8cff 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.zalo-toggle:hover {
+    transform: scale(1.08);
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2);
+    text-decoration: none;
+}
+
+.zalo-text {
+    color: white;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.2px;
+    text-transform: lowercase;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.chatbot-toggle {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+    position: relative;
+    animation: chatbotBounce 2s infinite;
+}
+
+.chatbot-toggle:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2);
+}
+
+.chatbot-toggle i {
+    color: white;
+    font-size: 24px;
+    transition: transform 0.3s ease;
+}
+
+.chatbot-toggle:hover i {
+    transform: scale(1.1);
+}
+
+.chatbot-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ff4757;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    animation: chatbotPulse 1s infinite;
+}
+
+.chatbot-window {
+    position: absolute;
+    bottom: 80px;
+    left: 0;
+    width: 350px;
+    height: 500px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: chatbotSlideUp 0.3s ease;
+}
+
+.chatbot-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.chatbot-title {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.chatbot-title i {
+    margin-right: 8px;
+    font-size: 16px;
+}
+
+.chatbot-close {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 5px;
+    border-radius: 50%;
+    transition: background 0.3s ease;
+}
+
+.chatbot-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.chatbot-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: #f8f9fa;
+}
+
+.chatbot-message {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.chatbot-message.user {
+    align-items: flex-end;
+}
+
+.chatbot-message.bot {
+    align-items: flex-start;
+}
+
+.chatbot-message-content {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.chatbot-message.user .chatbot-message-content {
+    background: #667eea;
+    color: white;
+    border-bottom-right-radius: 5px;
+}
+
+.chatbot-message.bot .chatbot-message-content {
+    background: white;
+    color: #333;
+    border: 1px solid #e9ecef;
+    border-bottom-left-radius: 5px;
+}
+
+.chatbot-message-time {
+    font-size: 11px;
+    color: #6c757d;
+    margin-top: 5px;
+    padding: 0 5px;
+}
+
+.chatbot-message-links {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chatbot-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #dbe4ff;
+    background: #f5f7ff;
+    color: #2b4acb;
+    text-decoration: none;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.chatbot-link-btn:hover {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    text-decoration: none;
+}
+
+.chatbot-link-btn .chatbot-link-icon {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.chatbot-link-btn .chatbot-link-text {
+    font-weight: 700;
+}
+
+.chatbot-link-btn .chatbot-link-title {
+    font-weight: 600;
+    opacity: 0.9;
+    word-break: break-word;
+}
+
+.chatbot-typing {
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    color: #6c757d;
+    font-size: 12px;
+    font-style: italic;
+}
+
+.chatbot-typing-dots {
+    display: flex;
+    margin-right: 8px;
+}
+
+.chatbot-typing-dots span {
+    width: 4px;
+    height: 4px;
+    background: #6c757d;
+    border-radius: 50%;
+    margin-right: 3px;
+    animation: chatbotTyping 1.4s infinite;
+}
+
+.chatbot-typing-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.chatbot-typing-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+.chatbot-input {
+    padding: 15px 20px;
+    background: white;
+    border-top: 1px solid #e9ecef;
+}
+
+.chatbot-input form {
+    display: flex;
+    gap: 10px;
+}
+
+.chatbot-input input {
+    flex: 1;
+    padding: 10px 15px;
+    border: 1px solid #e9ecef;
+    border-radius: 25px;
+    outline: none;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.chatbot-input input:focus {
+    border-color: #667eea;
+}
+
+.chatbot-input button {
+    width: 40px;
+    height: 40px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s ease;
+}
+
+.chatbot-input button:hover {
+    background: #5a6fd8;
+}
+
+.chatbot-input button:disabled {
+    background: #6c757d;
+    cursor: not-allowed;
+}
+
+/* Suggestion Buttons */
+.chatbot-suggestions {
+    padding: 0 20px 15px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chatbot-suggestion-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6c757d;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.chatbot-suggestion-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: left;
+    font-size: 13px;
+    color: #495057;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.chatbot-suggestion-btn:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+}
+
+.chatbot-suggestion-btn i {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.chatbot-suggestion-btn span {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.chatbot-suggestions.hidden {
+    display: none;
+}
+
+/* Animations */
+@keyframes chatbotBounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-10px);
+    }
+    60% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes chatbotPulse {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes chatbotSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes chatbotTyping {
+    0%, 60%, 100% {
+        opacity: 0.3;
+    }
+    30% {
+        opacity: 1;
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .chatbot-widget {
+        bottom: 15px;
+        left: 15px;
+    }
+    
+    .chatbot-window {
+        width: 300px;
+        height: 450px;
+        bottom: 70px;
+    }
+    
+    .chatbot-toggle {
+        width: 50px;
+        height: 50px;
+    }
+
+    .zalo-toggle {
+        width: 50px;
+        height: 50px;
+    }
+
+    .zalo-text {
+        font-size: 14px;
+    }
+    
+    .chatbot-toggle i {
+        font-size: 20px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatbotWidget = document.getElementById('chatbotWidget');
+    const chatbotToggle = document.getElementById('chatbotToggle');
+    const chatbotWindow = document.getElementById('chatbotWindow');
+    const chatbotClose = document.getElementById('chatbotClose');
+    const chatbotMessages = document.getElementById('chatbotMessages');
+    const chatbotInput = document.getElementById('chatbotInput');
+    const chatbotForm = document.getElementById('chatbotForm');
+    const chatbotSend = document.getElementById('chatbotSend');
+    const chatbotTyping = document.getElementById('chatbotTyping');
+    const chatbotBadge = document.getElementById('chatbotBadge');
+    const chatbotSuggestions = document.getElementById('chatbotSuggestions');
+    
+    let isOpen = false;
+    let messageCount = 0;
+    let hasInteracted = false; // Track if user has sent a message
+
+    // Split chat history between admin and user (never share the same conversation)
+    const IS_ADMIN = {{ 'true' if current_user and current_user.is_admin() else 'false' }};
+
+    // Persist chat session id across navigation + logout/login
+    const CHAT_SESSION_STORAGE_KEY = IS_ADMIN ? 'fuji_chat_session_id_admin' : 'fuji_chat_session_id_user';
+    const chatSessionId = (function getOrCreateChatSessionId() {
+        try {
+            const existing = window.localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+            if (existing && typeof existing === 'string' && existing.length > 0) return existing;
+        } catch (e) {}
+
+        // uuid v4
+        const uuid = (window.crypto && window.crypto.randomUUID)
+            ? window.crypto.randomUUID()
+            : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+
+        try {
+            window.localStorage.setItem(CHAT_SESSION_STORAGE_KEY, uuid);
+        } catch (e) {}
+        return uuid;
+    })();
+    
+    // Set initial message time
+    const initialMessageTime = document.getElementById('initialMessageTime');
+    if (initialMessageTime) {
+        initialMessageTime.textContent = new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+    }
+    
+    // Toggle chatbot window
+    function toggleChatbot() {
+        isOpen = !isOpen;
+        if (isOpen) {
+            chatbotWindow.style.display = 'flex';
+            chatbotInput.focus();
+            // Hide badge when opened
+            chatbotBadge.style.display = 'none';
+            messageCount = 0;
+        } else {
+            chatbotWindow.style.display = 'none';
+        }
+    }
+    
+    // Close chatbot
+    function closeChatbot() {
+        isOpen = false;
+        chatbotWindow.style.display = 'none';
+    }
+    
+    // Add message to chat
+    function addMessage(content, isUser = false, links = null, timeIso = null) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `chatbot-message ${isUser ? 'user' : 'bot'}`;
+        
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'chatbot-message-content';
+        contentDiv.textContent = content;
+
+        if (!isUser && Array.isArray(links) && links.length > 0) {
+            const linksDiv = document.createElement('div');
+            linksDiv.className = 'chatbot-message-links';
+
+            links.forEach(link => {
+                if (!link || !link.url || !link.title) return;
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.className = 'chatbot-link-btn';
+                a.rel = 'noopener';
+
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-circle-info chatbot-link-icon';
+
+                const textWrap = document.createElement('span');
+
+                const actionText = document.createElement('span');
+                actionText.className = 'chatbot-link-text';
+                actionText.textContent = 'Xem chi tiết:';
+
+                const titleText = document.createElement('span');
+                titleText.className = 'chatbot-link-title';
+                titleText.textContent = ' ' + String(link.title);
+
+                textWrap.appendChild(actionText);
+                textWrap.appendChild(titleText);
+
+                a.appendChild(icon);
+                a.appendChild(textWrap);
+                linksDiv.appendChild(a);
+            });
+
+            if (linksDiv.childElementCount > 0) {
+                contentDiv.appendChild(linksDiv);
+            }
+        }
+        
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'chatbot-message-time';
+        if (timeIso) {
+            const d = new Date(timeIso);
+            timeDiv.textContent = isNaN(d.getTime()) ? new Date().toLocaleTimeString('vi-VN') : d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+        } else {
+            timeDiv.textContent = new Date().toLocaleTimeString('vi-VN');
+        }
+        
+        messageDiv.appendChild(contentDiv);
+        messageDiv.appendChild(timeDiv);
+        chatbotMessages.appendChild(messageDiv);
+        
+        scrollToBottom();
+    }
+    
+    // Show typing indicator
+    function showTyping() {
+        chatbotTyping.style.display = 'flex';
+        scrollToBottom();
+    }
+    
+    // Hide typing indicator
+    function hideTyping() {
+        chatbotTyping.style.display = 'none';
+    }
+    
+    // Scroll to bottom
+    function scrollToBottom() {
+        chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+    }
+    
+    // Show error message
+    function showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'chatbot-message bot';
+
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'chatbot-message-content';
+        contentDiv.style.background = '#f8d7da';
+        contentDiv.style.color = '#721c24';
+        contentDiv.style.border = '1px solid #f5c6cb';
+        contentDiv.textContent = message;
+        
+        errorDiv.appendChild(contentDiv);
+        chatbotMessages.appendChild(errorDiv);
+        scrollToBottom();
+    }
+    
+    // Show notification badge
+    function showBadge() {
+        if (!isOpen) {
+            messageCount++;
+            chatbotBadge.textContent = messageCount;
+            chatbotBadge.style.display = 'flex';
+        }
+    }
+
+    function clearMessagesExceptGreeting() {
+        // Keep only the first (greeting) message.
+        while (chatbotMessages.children.length > 1) {
+            chatbotMessages.removeChild(chatbotMessages.lastChild);
+        }
+    }
+
+    function replaceMessagesWithHistory(history) {
+        chatbotMessages.innerHTML = '';
+
+        if (!Array.isArray(history) || history.length === 0) {
+            // Re-render greeting if no history
+            const greetingDiv = document.createElement('div');
+            greetingDiv.className = 'chatbot-message bot';
+
+            const greetingContent = document.createElement('div');
+            greetingContent.className = 'chatbot-message-content';
+            greetingContent.textContent = 'Xin chào! Tôi là trợ lý AI của Fuji Fruit. Tôi có thể giúp bạn tìm kiếm hoa quả, thông tin sản phẩm, hoặc trả lời các câu hỏi về cửa hàng. Bạn có thể hỏi về: trái cây theo loại, giá cả, sản phẩm giảm giá, combo quà tặng, v.v. Bạn cần hỗ trợ gì?';
+
+            const greetingTime = document.createElement('div');
+            greetingTime.className = 'chatbot-message-time';
+            greetingTime.textContent = new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+
+            greetingDiv.appendChild(greetingContent);
+            greetingDiv.appendChild(greetingTime);
+            chatbotMessages.appendChild(greetingDiv);
+            
+            // Re-render suggestions if no history
+            const suggestionsDiv = createSuggestionsElement();
+            if (suggestionsDiv) {
+                chatbotMessages.appendChild(suggestionsDiv);
+            }
+            return;
+        }
+
+        history.forEach(item => {
+            if (!item || typeof item.message !== 'string') return;
+            addMessage(
+                item.message,
+                Boolean(item.is_user_message),
+                (!item.is_user_message && Array.isArray(item.links)) ? item.links : null,
+                item.created_at || null
+            );
+        });
+    }
+    
+    function createSuggestionsElement() {
+        const suggestionsDiv = document.createElement('div');
+        suggestionsDiv.className = 'chatbot-suggestions';
+        suggestionsDiv.id = 'chatbotSuggestionsDynamic';
+        
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'chatbot-suggestion-title';
+        titleDiv.textContent = 'Câu hỏi gợi ý:';
+        suggestionsDiv.appendChild(titleDiv);
+        
+        const suggestions = [
+            { icon: 'fa-gift', text: 'Tôi muốn mua các loại giỏ quà đẹp' },
+            { icon: 'fa-apple-alt', text: 'Tôi muốn được tư vấn về loại quả để tặng biếu' },
+            { icon: 'fa-shopping-basket', text: 'Có những loại trái cây nào phù hợp để chơi tết?' },
+            { icon: 'fa-tags', text: 'Có sản phẩm nào đang giảm giá không?' }
+        ];
+        
+        suggestions.forEach(suggestion => {
+            const btn = document.createElement('button');
+            btn.className = 'chatbot-suggestion-btn';
+            btn.setAttribute('data-message', suggestion.text);
+            
+            const icon = document.createElement('i');
+            icon.className = `fas ${suggestion.icon}`;
+            
+            const span = document.createElement('span');
+            span.textContent = suggestion.text;
+            
+            btn.appendChild(icon);
+            btn.appendChild(span);
+            
+            btn.addEventListener('click', function() {
+                const message = this.getAttribute('data-message');
+                if (message) {
+                    chatbotInput.value = message;
+                    sendMessage(message);
+                    chatbotInput.value = '';
+                }
+            });
+            
+            suggestionsDiv.appendChild(btn);
+        });
+        
+        return suggestionsDiv;
+    }
+
+    function loadChatHistory() {
+        fetch(`/api/v1/chat/history?limit=50&chat_session_id=${encodeURIComponent(chatSessionId)}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.status === 'success') {
+                    replaceMessagesWithHistory(data.history || []);
+                }
+            })
+            .catch(err => {
+                // Non-fatal: keep the greeting if history can't load
+                console.warn('Failed to load chat history:', err);
+                clearMessagesExceptGreeting();
+            })
+            .finally(() => {
+                scrollToBottom();
+            });
+    }
+    
+    // Send message
+    function sendMessage(message) {
+        if (!message.trim()) return;
+        
+        // Hide suggestions after first message
+        if (!hasInteracted) {
+            if (chatbotSuggestions) {
+                chatbotSuggestions.classList.add('hidden');
+            }
+            const dynamicSuggestions = document.getElementById('chatbotSuggestionsDynamic');
+            if (dynamicSuggestions) {
+                dynamicSuggestions.classList.add('hidden');
+            }
+            hasInteracted = true;
+        }
+        
+        // Add user message
+        addMessage(message, true);
+        
+        // Show typing indicator
+        showTyping();
+        
+        // Disable input
+        chatbotInput.disabled = true;
+        chatbotSend.disabled = true;
+        
+        // Send to server
+        fetch('/api/v1/chat/message', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: message, chat_session_id: chatSessionId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideTyping();
+            
+            if (data.status === 'error') {
+                showError(data.response || 'Có lỗi xảy ra');
+            } else {
+                addMessage(data.response || 'Không có phản hồi', false, data.links || null);
+            }
+        })
+        .catch(error => {
+            hideTyping();
+            showError('Lỗi kết nối. Vui lòng thử lại.');
+            console.error('Error:', error);
+        })
+        .finally(() => {
+            // Re-enable input
+            chatbotInput.disabled = false;
+            chatbotSend.disabled = false;
+            chatbotInput.focus();
+        });
+    }
+    
+    // Event listeners
+    chatbotToggle.addEventListener('click', toggleChatbot);
+    chatbotClose.addEventListener('click', closeChatbot);
+    
+    chatbotForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const message = chatbotInput.value.trim();
+        if (message) {
+            sendMessage(message);
+            chatbotInput.value = '';
+        }
+    });
+    
+    // Handle Enter key
+    chatbotInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            chatbotForm.dispatchEvent(new Event('submit'));
+        }
+    });
+    
+    // Close on outside click
+    document.addEventListener('click', function(e) {
+        if (isOpen && !chatbotWidget.contains(e.target)) {
+            closeChatbot();
+        }
+    });
+    
+    // Handle suggestion button clicks
+    if (chatbotSuggestions) {
+        const suggestionBtns = chatbotSuggestions.querySelectorAll('.chatbot-suggestion-btn');
+        suggestionBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const message = this.getAttribute('data-message');
+                if (message) {
+                    chatbotInput.value = message;
+                    sendMessage(message);
+                    chatbotInput.value = '';
+                }
+            });
+        });
+    }
+
+    // Auto-open chatbot after 1.5 seconds for first-time visitors
+    setTimeout(() => {
+        // Check if this is first visit (no chat session history)
+        const hasVisitedBefore = localStorage.getItem('fuji_chatbot_visited');
+        if (!hasVisitedBefore) {
+            toggleChatbot();
+            localStorage.setItem('fuji_chatbot_visited', 'true');
+        }
+    }, 1500);
+
+    // Auto-show badge after 3 seconds (simulate new message)
+    setTimeout(() => {
+        if (!isOpen) {
+            showBadge();
+        }
+    }, 3000);
+
+    // Load history on every page load so switching pages keeps the conversation
+    loadChatHistory();
+    
+    // Hide suggestions if there's existing chat history
+    setTimeout(() => {
+        if (chatbotMessages.children.length > 1 && chatbotSuggestions) {
+            chatbotSuggestions.classList.add('hidden');
+            hasInteracted = true;
+        }
+    }, 100);
+});
+</script>

@@ -1,0 +1,109 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Nhà cung cấp - Admin{% endblock %}
+{% block page_title %}Quản lý nhà cung cấp{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Actions -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">Danh sách nhà cung cấp</h4>
+        <a href="{{ url_for('admin.supplier_create') }}" class="btn btn-success">
+            <i class="fas fa-plus me-2"></i>Thêm nhà cung cấp
+        </a>
+    </div>
+    
+    <!-- Suppliers Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Tên nhà cung cấp</th>
+                            <th>Số điện thoại</th>
+                            <th>Quốc gia</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for supplier in suppliers %}
+                        <tr>
+                            <td>{{ supplier.id }}</td>
+                            <td>
+                                <strong>{{ supplier.name }}</strong>
+                                {% if supplier.address %}
+                                <br><small class="text-muted">{{ supplier.address[:50] }}{% if supplier.address|length > 50 %}...{% endif %}</small>
+                                {% endif %}
+                            </td>
+                            <td>{{ supplier.phone or '-' }}</td>
+                            <td>
+                                {% if supplier.country %}
+                                <span class="badge bg-info">{{ supplier.country }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if supplier.is_active %}
+                                <span class="badge bg-success">Hoạt động</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Ngừng hoạt động</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin.supplier_detail', supplier_id=supplier.id) }}" 
+                                   class="btn btn-sm btn-outline-info" title="Xem chi tiết & Giấy tờ">
+                                    <i class="fas fa-file-alt"></i>
+                                </a>
+                                <a href="{{ url_for('admin.supplier_edit', supplier_id=supplier.id) }}" 
+                                   class="btn btn-sm btn-outline-primary" title="Sửa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button class="btn btn-sm btn-outline-{{ 'warning' if supplier.is_active else 'success' }}"
+                                        onclick="toggleSupplier({{ supplier.id }})"
+                                        title="{{ 'Vô hiệu hóa' if supplier.is_active else 'Kích hoạt' }}">
+                                    <i class="fas fa-{{ 'ban' if supplier.is_active else 'check' }}"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-3x mb-3"></i>
+                                <p>Chưa có nhà cung cấp nào</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSupplier(supplierId) {
+    if (!confirm('Bạn có chắc muốn thay đổi trạng thái nhà cung cấp này?')) return;
+    
+    fetch(`/admin/suppliers/${supplierId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(err => alert('Có lỗi xảy ra'));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,493 @@
+{% extends "base.html" %}
+
+{% block title %}Chat Bot - Nhà sách Gang Thép{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        max-width: 800px;
+        margin: 0 auto;
+        height: 600px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .chat-header {
+        background: #2c3e50;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-weight: bold;
+    }
+    
+    .chat-messages {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background: #f8f9fa;
+    }
+    
+    .message {
+        margin-bottom: 15px;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .message.user {
+        justify-content: flex-end;
+    }
+    
+    .message.bot {
+        justify-content: flex-start;
+    }
+    
+    .message-content {
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        word-wrap: break-word;
+    }
+    
+    .message.user .message-content {
+        background: #007bff;
+        color: white;
+        border-bottom-right-radius: 5px;
+    }
+    
+    .message.bot .message-content {
+        background: white;
+        color: #333;
+        border: 1px solid #ddd;
+        border-bottom-left-radius: 5px;
+    }
+    
+    .message-time {
+        font-size: 0.8em;
+        color: #666;
+        margin-top: 5px;
+    }
+
+    .message-links {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .message-links a {
+        color: #0d6efd;
+        text-decoration: none;
+        font-weight: 600;
+        word-break: break-word;
+    }
+
+    .message-links a:hover {
+        text-decoration: underline;
+    }
+    
+    .chat-input-container {
+        padding: 15px;
+        background: white;
+        border-top: 1px solid #ddd;
+    }
+    
+    .chat-input-form {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .chat-input {
+        flex: 1;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 25px;
+        outline: none;
+        font-size: 14px;
+    }
+    
+    .chat-input:focus {
+        border-color: #007bff;
+    }
+    
+    .send-button {
+        padding: 12px 20px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.3s;
+    }
+    
+    .send-button:hover {
+        background: #0056b3;
+    }
+    
+    .send-button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+    
+    .typing-indicator {
+        display: none;
+        padding: 10px 15px;
+        color: #666;
+        font-style: italic;
+    }
+    
+    .typing-indicator.show {
+        display: block;
+    }
+    
+    .typing-dots {
+        display: inline-block;
+        animation: typing 1.4s infinite;
+    }
+    
+    @keyframes typing {
+        0%, 60%, 100% { opacity: 0.3; }
+        30% { opacity: 1; }
+    }
+    
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+        padding: 10px;
+        border-radius: 5px;
+        margin: 10px 0;
+    }
+    
+    .status-indicator {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 10px 15px;
+        border-radius: 5px;
+        font-size: 14px;
+        z-index: 1000;
+    }
+    
+    .status-online {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .status-offline {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span><i class="fas fa-robot"></i> Chat Bot - Fuji Fruit</span>
+                        <button id="clearHistoryBtn" style="background: none; border: none; color: white; cursor: pointer; font-size: 14px;" title="Xóa lịch sử chat">
+                            <i class="fas fa-trash"></i> Xóa lịch sử
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot">
+                        <div class="message-content">
+                            Xin chào! Tôi là trợ lý AI của Fuji Fruit. Tôi có thể giúp bạn tìm kiếm hoa quả, thông tin sản phẩm, hoặc trả lời các câu hỏi về cửa hàng. Bạn có thể hỏi về: trái cây theo loại, giá cả, sản phẩm giảm giá, combo quà tặng, v.v. Bạn cần hỗ trợ gì?
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="typing-indicator" id="typingIndicator">
+                    <span class="typing-dots">Bot đang trả lời...</span>
+                </div>
+                
+                <div class="chat-input-container">
+                    <form class="chat-input-form" id="chatForm">
+                        <input type="text" class="chat-input" id="messageInput" 
+                               placeholder="Nhập tin nhắn của bạn..." 
+                               autocomplete="off" required>
+                        <button type="submit" class="send-button" id="sendButton">
+                            <i class="fas fa-paper-plane"></i> Gửi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="status-indicator" id="statusIndicator" style="display: none;">
+    <i class="fas fa-circle"></i> <span id="statusText">Đang kiểm tra...</span>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const chatForm = document.getElementById('chatForm');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusText = document.getElementById('statusText');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    
+    // Get or create persistent chat session ID
+    let chatSessionId = localStorage.getItem('chat_session_id');
+    if (!chatSessionId) {
+        chatSessionId = generateUUID();
+        localStorage.setItem('chat_session_id', chatSessionId);
+        console.log('Created new chat session:', chatSessionId);
+    } else {
+        console.log('Using existing chat session:', chatSessionId);
+    }
+    
+    // Generate UUID v4
+    function generateUUID() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            const r = Math.random() * 16 | 0;
+            const v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+    
+    // Check chat bot health on load
+    checkChatBotHealth();
+    
+    // Load chat history on page load
+    loadChatHistory();
+    
+    // Auto-scroll to bottom
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // Add message to chat
+    function addMessage(content, isUser = false, timestamp = null, links = null) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+        
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
+        contentDiv.textContent = content;
+
+        if (!isUser && Array.isArray(links) && links.length > 0) {
+            const linksDiv = document.createElement('div');
+            linksDiv.className = 'message-links';
+
+            links.forEach(link => {
+                if (!link || !link.url || !link.title) return;
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.textContent = link.title;
+                linksDiv.appendChild(a);
+            });
+
+            if (linksDiv.childElementCount > 0) {
+                contentDiv.appendChild(linksDiv);
+            }
+        }
+        
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'message-time';
+        
+        // Use provided timestamp or current time
+        if (timestamp) {
+            const date = new Date(timestamp);
+            timeDiv.textContent = date.toLocaleTimeString('vi-VN');
+        } else {
+            timeDiv.textContent = new Date().toLocaleTimeString('vi-VN');
+        }
+        
+        messageDiv.appendChild(contentDiv);
+        messageDiv.appendChild(timeDiv);
+        chatMessages.appendChild(messageDiv);
+        
+        scrollToBottom();
+    }
+    
+    // Show typing indicator
+    function showTyping() {
+        typingIndicator.classList.add('show');
+        scrollToBottom();
+    }
+    
+    // Hide typing indicator
+    function hideTyping() {
+        typingIndicator.classList.remove('show');
+    }
+    
+    // Show error message
+    function showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message';
+        errorDiv.textContent = message;
+        chatMessages.appendChild(errorDiv);
+        scrollToBottom();
+    }
+    
+    // Load chat history
+    function loadChatHistory() {
+        fetch('/api/v1/chat/history?chat_session_id=' + encodeURIComponent(chatSessionId))
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success' && data.history && data.history.length > 0) {
+                    // Clear the default welcome message
+                    chatMessages.innerHTML = '';
+                    
+                    // Load historical messages with links
+                    data.history.forEach(msg => {
+                        addMessage(msg.message, msg.is_user_message, msg.created_at, msg.links || null);
+                    });
+                }
+            })
+            .catch(error => {
+                console.log('No chat history found or error loading history:', error);
+                // Keep the default welcome message if no history
+            });
+    }
+    
+    // Clear chat history
+    function clearChatHistory() {
+        if (confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử chat?')) {
+            fetch('/api/v1/chat/clear', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ chat_session_id: chatSessionId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Clear the chat messages and show welcome message
+                    chatMessages.innerHTML = `
+                        <div class="message bot">
+                            <div class="message-content">
+                                Xin chào! Tôi là trợ lý AI của Fuji Fruit. Tôi có thể giúp bạn tìm kiếm hoa quả, thông tin sản phẩm, hoặc trả lời các câu hỏi về cửa hàng. Bạn có thể hỏi về: trái cây theo loại, giá cả, sản phẩm giảm giá, combo quà tặng, v.v. Bạn cần hỗ trợ gì?
+                            </div>
+                        </div>
+                    `;
+                    scrollToBottom();
+                } else {
+                    showError('Không thể xóa lịch sử chat');
+                }
+            })
+            .catch(error => {
+                showError('Lỗi khi xóa lịch sử chat');
+                console.error('Error:', error);
+            });
+        }
+    }
+    
+    // Check chat bot health
+    function checkChatBotHealth() {
+        fetch('/api/v1/chat/health')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'healthy') {
+                    statusIndicator.className = 'status-indicator status-online';
+                    statusText.textContent = 'Chat Bot Online';
+                    statusIndicator.style.display = 'block';
+                } else {
+                    statusIndicator.className = 'status-indicator status-offline';
+                    statusText.textContent = 'Chat Bot Offline';
+                    statusIndicator.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                statusIndicator.className = 'status-indicator status-offline';
+                statusText.textContent = 'Chat Bot Offline';
+                statusIndicator.style.display = 'block';
+            });
+    }
+    
+    // Send message
+    function sendMessage(message) {
+        if (!message.trim()) return;
+        
+        // Add user message to chat
+        addMessage(message, true);
+        
+        // Show typing indicator
+        showTyping();
+        
+        // Disable input
+        messageInput.disabled = true;
+        sendButton.disabled = true;
+        
+        // Send to server
+        fetch('/api/v1/chat/message', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+                message: message,
+                chat_session_id: chatSessionId
+           
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideTyping();
+            
+            if (data.status === 'error') {
+                showError(data.response || 'Có lỗi xảy ra');
+            } else {
+                addMessage(data.response || 'Không có phản hồi', false, null, data.links || null);
+            }
+        })
+        .catch(error => {
+            hideTyping();
+            showError('Lỗi kết nối. Vui lòng thử lại.');
+            console.error('Error:', error);
+        })
+        .finally(() => {
+            // Re-enable input
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            messageInput.focus();
+        });
+    }
+    
+    // Handle form submission
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const message = messageInput.value.trim();
+        if (message) {
+            sendMessage(message);
+            messageInput.value = '';
+        }
+    });
+    
+    // Handle Enter key
+    messageInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+    });
+    
+    // Focus input on load
+    messageInput.focus();
+    
+    // Clear history button event listener
+    clearHistoryBtn.addEventListener('click', clearChatHistory);
+    
+    // Check health every 30 seconds
+    setInterval(checkChatBotHealth, 30000);
+});
+</script>
+{% endblock %}

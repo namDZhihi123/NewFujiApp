@@ -1,0 +1,138 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Xuất kho - Admin{% endblock %}
+{% block page_title %}Xuất kho{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Form -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-arrow-up me-2"></i>Xuất hàng khỏi kho
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <div class="mb-3">
+                            <label for="movement_date" class="form-label">Ngày xuất <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="movement_date" name="movement_date" 
+                                   value="{{ today }}" max="{{ today }}" required>
+                            <small class="text-muted">Ngày thực hiện xuất hàng khỏi kho</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="product_id" class="form-label">Sản phẩm <span class="text-danger">*</span></label>
+                            <select class="form-select" id="product_id" name="product_id" required>
+                                <option value="">-- Chọn sản phẩm --</option>
+                                {% for product, stock in products_with_stock %}
+                                <option value="{{ product.id }}" data-stock="{{ stock.qty_on_hand }}">
+                                    {{ product.name }} (Tồn: {{ stock.qty_on_hand }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="quantity" class="form-label">Số lượng xuất <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" 
+                                       min="1" required placeholder="Nhập số lượng">
+                                <small class="text-muted" id="stock-hint"></small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="reason" class="form-label">Lý do <span class="text-danger">*</span></label>
+                                <select class="form-select" id="reason" name="reason" required>
+                                    <option value="sale">Đã bán</option>
+                                    <option value="waste">Hư hỏng / Hủy</option>
+                                    <option value="adjustment">Điều chỉnh kiểm kê</option>
+                                    <option value="return">Trả hàng NCC</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Ghi chú</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" 
+                                      placeholder="Mô tả lý do xuất kho (không bắt buộc)"></textarea>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Lưu ý:</strong> Thao tác này sẽ giảm số lượng tồn kho. Vui lòng kiểm tra kỹ trước khi xác nhận.
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-check me-2"></i>Xác nhận xuất kho
+                            </button>
+                            <a href="{{ url_for('admin.stock_history') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Quay lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-link me-2"></i>Liên kết nhanh</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin.stock_in') }}" class="btn btn-outline-success">
+                            <i class="fas fa-arrow-down me-2"></i>Nhập kho
+                        </a>
+                        <a href="{{ url_for('admin.stock_history') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-history me-2"></i>Lịch sử kho
+                        </a>
+                        <a href="{{ url_for('admin.stock_statistics') }}" class="btn btn-outline-info">
+                            <i class="fas fa-chart-bar me-2"></i>Thống kê
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Update max quantity and hint when product is selected
+document.getElementById('product_id').addEventListener('change', function() {
+    const selected = this.options[this.selectedIndex];
+    const stock = selected.dataset.stock;
+    const quantityInput = document.getElementById('quantity');
+    const hint = document.getElementById('stock-hint');
+    
+    if (stock) {
+        quantityInput.max = stock;
+        hint.textContent = `Tồn kho hiện tại: ${stock}`;
+    } else {
+        quantityInput.max = '';
+        hint.textContent = '';
+    }
+});
+
+// Auto-fill notes when selecting "Đã bán" reason
+document.getElementById('reason').addEventListener('change', function() {
+    const notesField = document.getElementById('notes');
+    const reasonValue = this.value;
+    
+    if (reasonValue === 'sale') {
+        // Auto-fill for "Đã bán" (sale)
+        if (!notesField.value || notesField.value.trim() === '') {
+            notesField.value = 'Đã bán cho khách hàng';
+        }
+    }
+});
+</script>
+{% endblock %}

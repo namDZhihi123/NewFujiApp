@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Fuji Fruit - Trái cây tươi ngon{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="hero-section py-5 mb-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <h1 class="hero-title mb-4">Fuji Fruit</h1>
+                    <p class="hero-subtitle">Trái cây tươi ngon, chất lượng cao, giao hàng tận nơi</p>
+                    <div class="hero-badges">
+                        <span class="hero-badge">Giao hàng miễn phí từ 500k</span>
+                        <span class="hero-badge">Cam kết chất lượng</span>
+                        <span class="hero-badge">Hỗ trợ 24/7</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- Sale Products Section -->
+        {% if sale_products %}
+        <div class="product-section">
+            <div class="product-section-header">
+                <h2 class="product-section-title sale">Đang giảm giá</h2>
+                <a href="{{ url_for('site.products') }}" class="view-all-btn btn-outline-danger">Xem tất cả</a>
+            </div>
+            <div class="row">
+                {% for product in sale_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    {% include '_partials/product_card.html' %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Latest Products Section -->
+        {% if latest_products %}
+        <div class="product-section">
+            <div class="product-section-header">
+                <h2 class="product-section-title latest">Sản phẩm mới nhất</h2>
+                <a href="{{ url_for('site.products') }}" class="view-all-btn btn-outline-primary">Xem tất cả</a>
+            </div>
+            <div class="row">
+                {% for product in latest_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    {% include '_partials/product_card.html' %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Best Selling Products Section -->
+        {% if best_selling_products %}
+        <div class="product-section">
+            <div class="product-section-header">
+                <h2 class="product-section-title bestseller">Bán chạy nhất</h2>
+                <a href="{{ url_for('site.products') }}" class="view-all-btn btn-outline-warning">Xem tất cả</a>
+            </div>
+            <div class="row">
+                {% for product in best_selling_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    {% include '_partials/product_card.html' %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Top Rated Products Section -->
+        {% if top_rated_products %}
+        <div class="product-section">
+            <div class="product-section-header">
+                <h2 class="product-section-title top-rated">Đánh giá cao nhất</h2>
+                <a href="{{ url_for('site.products') }}" class="view-all-btn btn-outline-success">Xem tất cả</a>
+            </div>
+            <div class="row">
+                {% for product in top_rated_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    {% include '_partials/product_card.html' %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Offer Subscription Section -->
+        <section id="offer-subscribe" class="offer-subscribe-section my-5">
+            <div class="offer-subscribe-card">
+                <div class="row align-items-center">
+                    <div class="col-lg-7 mb-3 mb-lg-0">
+                        <h3 class="offer-subscribe-title mb-2">
+                            <i class="bi bi-gift-fill me-2"></i>Nhận ưu đãi
+                        </h3>
+                        <div class="offer-subscribe-subtitle">Nhập số điện thoại để nhận thông báo khuyến mãi và ưu đãi mới nhất.</div>
+                    </div>
+                    <div class="col-lg-5">
+                        <form method="POST" action="{{ url_for('site.subscribe_offers') }}" class="offer-subscribe-form d-flex flex-column flex-sm-row gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input
+                                type="tel"
+                                name="phone"
+                                class="form-control offer-subscribe-input"
+                                placeholder="Nhập số điện thoại (10-11 số)"
+                                value="{{ (current_user.phone if current_user else '') or '' }}"
+                                autocomplete="tel"
+                                inputmode="numeric"
+                                required
+                            >
+                            <button type="submit" class="btn offer-subscribe-btn">Nhận ưu đãi</button>
+                        </form>
+                        <div class="offer-subscribe-note">Bằng việc gửi, bạn đồng ý nhận liên hệ từ Fuji Fruit.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {% if loyalty_points and loyalty_points > 0 %}
+        <section class="loyalty-summary mb-5">
+            <div class="loyalty-summary-card">
+                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                    <div>
+                        <div class="loyalty-summary-title"><i class="bi bi-star-fill me-2"></i>Điểm tích lũy của bạn</div>
+                        <div class="loyalty-summary-points">{{ loyalty_points }} điểm</div>
+                        <div class="loyalty-summary-subtitle">Ưu đãi sẽ ưu tiên theo loại sản phẩm bạn hay mua.</div>
+                    </div>
+                    {% if loyalty_top_categories %}
+                    <div class="loyalty-chips">
+                        {% for c in loyalty_top_categories %}
+                            <a class="loyalty-chip" href="{{ url_for('site.category', slug=c.slug) }}">{{ c.name }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Testimonials Section -->
+        <div class="testimonial-section">
+            <div class="section-header">
+                <h2 class="section-title">Khách hàng nói gì về chúng tôi</h2>
+                <p class="section-subtitle">Những phản hồi tích cực từ khách hàng thân thiết</p>
+            </div>
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <div class="testimonial-card">
+                        <div class="rating-stars">★★★★★</div>
+                        <p class="testimonial-text">"Trái cây rất tươi ngon, giao hàng nhanh chóng. Tôi sẽ quay lại đặt hàng thường xuyên!"</p>
+                        <div class="testimonial-author">Chị Minh Hoa, Hà Nội</div>
+                    </div>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <div class="testimonial-card">
+                        <div class="rating-stars">★★★★★</div>
+                        <p class="testimonial-text">"Chất lượng tuyệt vời, đóng gói cẩn thận. Đặc biệt là những quả táo Fuji rất ngọt!"</p>
+                        <div class="testimonial-author">Anh Văn Nam, TP.HCM</div>
+                    </div>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <div class="testimonial-card">
+                        <div class="rating-stars">★★★★★</div>
+                        <p class="testimonial-text">"Dịch vụ khách hàng tận tâm, hỗ trợ rất nhiệt tình. Sẽ giới thiệu cho bạn bè!"</p>
+                        <div class="testimonial-author">Chị Thu Hà, Đà Nẵng</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Promotion Banner -->
+        <div class="promo-banner">
+            <h3 class="promo-title">Ưu đãi đặc biệt!</h3>
+            <p class="promo-subtitle">Miễn phí giao hàng cho đơn hàng từ 500.000đ</p>
+            <p class="promo-description">Áp dụng cho tất cả khu vực nội thành</p>
+            <a href="{{ url_for('site.products') }}" class="promo-btn">
+                Mua ngay
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add to cart functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const addToCartBtns = document.querySelectorAll('.add-to-cart-btn');
+    
+    addToCartBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            
+            fetch('/cart/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    qty: 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update cart count in navbar
+                    const cartBadge = document.querySelector('.navbar .badge');
+                    if (cartBadge) {
+                        cartBadge.textContent = data.cart_count;
+                    } else if (data.cart_count > 0) {
+                        const cartLink = document.querySelector('.navbar a[href*="cart"]');
+                        cartLink.innerHTML += ` <span class="badge bg-danger">${data.cart_count}</span>`;
+                    }
+                    
+                    // Show success message
+                    alert(data.message);
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra');
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

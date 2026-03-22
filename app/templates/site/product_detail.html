@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Fuji Fruit{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('site.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Product Detail -->
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-md-6">
+            <div class="product-images">
+                <img src="{{ product.image_url or '/static/img/no-image.jpg' }}" 
+                     class="img-fluid rounded main-image" alt="{{ product.name }}">
+                
+                {% if product.images %}
+                <div class="row mt-3">
+                    {% for image in product.images %}
+                    <div class="col-3">
+                        <img src="{{ image }}" class="img-fluid rounded thumbnail" 
+                             alt="{{ product.name }}" onclick="changeMainImage(this.src)">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Product Info -->
+        <div class="col-md-6">
+            <h1>{{ product.name }}</h1>
+            
+            <!-- Price -->
+            <div class="price-section mb-3" id="priceSection">
+                {% if effective_price %}
+                    <span class="h3 text-primary fw-bold" id="displayPrice">{{ effective_price | vnd }}</span>
+                    {% if product.unit is defined and product.unit %}
+                        <span class="text-muted">/{{ product.unit }}</span>
+                    {% endif %}
+                    {% if original_price and original_price > effective_price %}
+                        <span class="h5 text-muted text-decoration-line-through ms-3" id="originalPrice">
+                            {{ original_price | vnd }}
+                        </span>
+                        <span class="badge bg-danger ms-2" id="discountBadge">
+                            -{{ (((original_price - effective_price) / original_price) * 100) | round | int }}%
+                        </span>
+                    {% endif %}
+                {% else %}
+                    <span class="h3 text-primary fw-bold" id="displayPrice">Liên hệ cửa hàng</span>
+                {% endif %}
+            </div>
+
+            <!-- Stock Status -->
+            <div class="stock-status mb-3">
+                {% if stock_data.in_stock %}
+                    <span class="badge bg-success fs-6">
+                        <i class="bi bi-check-circle"></i> Còn hàng
+                    </span>
+                    {% if stock_data.qty %}
+                        <small class="text-muted ms-2">{{ stock_data.qty }} sản phẩm có sẵn</small>
+                    {% endif %}
+                {% else %}
+                    <span class="badge bg-secondary fs-6">
+                        <i class="bi bi-x-circle"></i> Hết hàng
+                    </span>
+                {% endif %}
+            </div>
+            
+            <!-- Origin & Import Info -->
+            {% if stock_origin_info %}
+            <div class="origin-info mb-3 p-3 bg-light rounded">
+                <h6 class="mb-2"><i class="bi bi-geo-alt"></i> Thông tin nguồn gốc:</h6>
+                <ul class="list-unstyled mb-0 small">
+                    {% if stock_origin_info.origin_country %}
+                    <li><strong>Xuất xứ:</strong> {{ stock_origin_info.origin_country }}</li>
+                    {% endif %}
+                    {% if stock_origin_info.supplier %}
+                    <li><strong>Nhà cung cấp:</strong> {{ stock_origin_info.supplier }}</li>
+                    {% endif %}
+                    {% if stock_origin_info.import_date %}
+                    <li><strong>Ngày nhập:</strong> {{ stock_origin_info.import_date.strftime('%d/%m/%Y') }}</li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- Rating -->
+            {% if product.rating %}
+            <div class="rating-section mb-3">
+                {% include '_partials/rating_stars.html' %}
+                <span class="ms-2">({{ product.rating.count }} đánh giá)</span>
+            </div>
+            {% endif %}
+
+            <!-- Short Description -->
+            {% if product.short_desc %}
+            <div class="short-description mb-3">
+                <p class="text-muted">{{ product.short_desc }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Add to Cart -->
+            {% if stock_data.in_stock %}
+            <div class="add-to-cart-section">
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <input type="number" id="quantity" class="form-control" value="1" min="1" max="10">
+                    </div>
+                    <div class="col-md-8">
+                        <button class="btn btn-primary btn-lg w-100" id="addToCartBtn" 
+                                data-product-id="{{ product.id }}">
+                            <i class="bi bi-cart-plus"></i> Thêm vào giỏ hàng
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="add-to-cart-section">
+                <button class="btn btn-secondary btn-lg w-100" disabled>
+                    <i class="bi bi-x-circle"></i> Hết hàng
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- Product Description -->
+            {% if product.description is defined and product.description %}
+            <div class="product-description mt-4">
+                <h5 class="mb-2"><i class="bi bi-file-text"></i> Mô tả sản phẩm</h5>
+                <p class="text-muted mb-0">{{ product.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div class="row mt-5" id="reviews">
+        <div class="col-12">
+            {% include 'site/reviews_section.html' %}
+        </div>
+    </div>
+
+    <!-- Related Products Section -->
+    {% if random_products %}
+    <div class="row mt-5 related-products">
+        <div class="col-12">
+            <h3 class="mb-4">Sản phẩm tương tự</h3>
+            <div class="row">
+                {% for product in random_products %}
+                <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-4">
+                    <div class="card h-100 product-card">
+                        <a href="{{ url_for('site.product_detail', slug=product.slug) }}" class="text-decoration-none">
+                            <img src="{{ product.image_url or '/static/img/no-image.jpg' }}" 
+                                 class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                        </a>
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title">
+                                <a href="{{ url_for('site.product_detail', slug=product.slug) }}" 
+                                   class="text-decoration-none text-dark">{{ product.name }}</a>
+                            </h6>
+                            <div class="mt-auto">
+                                <div class="price-section">
+                                    <span class="fw-bold text-primary">{{ product.effective_price | vnd }}</span>
+                                    {% if product.sale_price and product.sale_price < product.price %}
+                                        <small class="text-muted text-decoration-line-through d-block">
+                                            {{ product.price | vnd }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                                <div class="mt-2">
+                                    <button class="btn btn-outline-primary btn-sm w-100 quick-add-btn" 
+                                            data-product-id="{{ product.id }}">
+                                        <i class="bi bi-cart-plus"></i> Thêm
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Change main image
+function changeMainImage(src) {
+    document.querySelector('.main-image').src = src;
+}
+
+// Add to cart functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const addToCartBtn = document.getElementById('addToCartBtn');
+    const quantityInput = document.getElementById('quantity');
+    
+    // Main product add to cart
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            const qty = parseInt(quantityInput.value);
+            
+            addToCart(productId, qty);
+        });
+    }
+    
+    // Quick add buttons for related products
+    const quickAddBtns = document.querySelectorAll('.quick-add-btn');
+    quickAddBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            addToCart(productId, 1);
+        });
+    });
+    
+    function addToCart(productId, qty) {
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                qty: qty
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update cart count in navbar
+                const cartBadge = document.querySelector('.navbar .badge');
+                if (cartBadge) {
+                    cartBadge.textContent = data.cart_count;
+                } else if (data.cart_count > 0) {
+                    const cartLink = document.querySelector('.navbar a[href*="cart"]');
+                    cartLink.innerHTML += ` <span class="badge bg-danger">${data.cart_count}</span>`;
+                }
+                
+                // Show success message
+                alert(data.message);
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra');
+        });
+    }
+});
+</script>
+{% endblock %}

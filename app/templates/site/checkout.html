@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Thanh toán - Fuji Fruit{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('site.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('site.cart') }}">Giỏ hàng</a></li>
+            <li class="breadcrumb-item active">Thanh toán</li>
+        </ol>
+    </nav>
+
+    <h1>Thanh toán</h1>
+
+    <form method="POST" data-logged-in="{% if session.user_id %}true{% else %}false{% endif %}">
+        {{ form.hidden_tag() }}
+
+        <div class="row">
+            <!-- Customer Information -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Thông tin khách hàng</h5>
+                        {% if session.user_id %}
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i>
+                            Thông tin đã được điền sẵn từ tài khoản của bạn. Bạn có thể chỉnh sửa nếu cần.
+                        </small>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.customer_name.label(class="form-label") }} <span class="text-danger">*</span>
+                                {{ form.customer_name(class="form-control") }}
+                                {% if form.customer_name.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.customer_name.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.phone.label(class="form-label") }} <span class="text-danger">*</span>
+                                {{ form.phone(class="form-control") }}
+                                {% if form.phone.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.phone.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.address.label(class="form-label") }} <span class="text-danger">*</span>
+                            {{ form.address(class="form-control") }}
+                            {% if form.address.errors %}
+                            <div class="text-danger">
+                                {% for error in form.address.errors %}
+                                <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                {{ form.ward.label(class="form-label") }} <span class="text-danger">*</span>
+                                {{ form.ward(class="form-control", id="ward") }}
+                                {% if form.ward.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.ward.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.district.label(class="form-label") }} <span class="text-danger">*</span>
+                                {{ form.district(class="form-control", id="district") }}
+                                {% if form.district.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.district.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.province.label(class="form-label") }} <span class="text-danger">*</span>
+                                {{ form.province(class="form-control", id="province") }}
+                                {% if form.province.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.province.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Phương thức thanh toán</h5>
+                    </div>
+                    <div class="card-body">
+                        {% for value, label in form.payment_method.choices %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="payment_method" value="{{ value }}"
+                                id="payment_{{ value }}" {% if form.payment_method.data==value %}checked{% endif %}>
+                            <label class="form-check-label" for="payment_{{ value }}">
+                                {% if value == 'COD' %}
+                                <i class="bi bi-cash"></i>
+                                {% elif value == 'MOMO' %}
+                                <i class="bi bi-wallet2"></i>
+                                {% else %}
+                                <i class="bi bi-credit-card"></i>
+                                {% endif %}
+                                {{ label }}
+                            </label>
+                        </div>
+                        {% endfor %}
+
+                        <!-- MoMo Payment Information -->
+                        <div id="momo-info" class="mt-3 p-3 border rounded bg-light" style="display: none;">
+                            <h6><i class="bi bi-wallet2 text-danger"></i> Thanh toán qua MoMo</h6>
+                            <p class="mb-2">Sau khi nhấn <strong>Đặt hàng</strong>, bạn sẽ được chuyển đến trang thanh
+                                toán MoMo để hoàn tất.</p>
+                            <div class="alert alert-info mb-0">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Lưu ý:</strong> Vui lòng không đóng trình duyệt trong quá trình thanh toán.
+                            </div>
+                        </div>
+
+                        {% if form.payment_method.errors %}
+                        <div class="text-danger">
+                            {% for error in form.payment_method.errors %}
+                            <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Đơn hàng của bạn</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Items -->
+                        <div class="order-items mb-3">
+                            {% for item in items %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0">{{ item.name }}</h6>
+                                    <small class="text-muted">{{ item.unit_price | vnd }} × {{ item.qty }}</small>
+                                </div>
+                                <span class="fw-bold">{{ item.line_total | vnd }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Coupon / Loyalty discount -->
+                        <div class="mb-3">
+                            <h6 class="mb-2"><i class="bi bi-ticket-perforated"></i> Mã ưu đãi</h6>
+
+                            {% if available_coupons and available_coupons|length > 0 %}
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="input-group">
+                                        {{ form.coupon_code(class="form-control") }}
+                                        <button class="btn btn-outline-primary" type="button" id="apply-coupon-btn">Dùng mã</button>
+                                    </div>
+                                    <small class="text-muted d-block mt-2">
+                                        Mã chỉ hiển thị khi bạn đã mua thành công ít nhất 1 lần và đủ điểm tích lũy.
+                                    </small>
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        {% for c in available_coupons %}
+                                            <button type="button" class="btn btn-sm btn-outline-primary coupon-pick" data-code="{{ c.code }}">
+                                                {{ c.code }} (giảm {{ c.percent }}% • tối đa {{ c.cap_vnd | vnd }})
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% else %}
+                                {{ form.coupon_code(class="form-control") }}
+                                <small class="text-muted d-block mt-2">
+                                    Sau khi bạn mua thành công ít nhất 1 lần và tích đủ điểm, hệ thống sẽ hiện mã ưu đãi tại đây.
+                                </small>
+                            {% endif %}
+                        </div>
+
+                        <hr>
+
+                        <!-- Totals -->
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tạm tính:</span>
+                            <span id="subtotal" data-value="{{ subtotal|int }}">{{ subtotal | vnd }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2" id="discount-row" {% if not (discount_amount and discount_amount > 0) %}style="display: none;"{% endif %}>
+                            <span id="discount-label">Giảm giá{% if form.coupon_code.data %} ({{ form.coupon_code.data }}){% endif %}:</span>
+                            <span class="text-success" id="discount-amount">-{{ discount_amount | vnd }}</span>
+                        </div>
+                        <small class="d-block mb-2" id="coupon-feedback"></small>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Tổng cộng:</strong>
+                            <strong class="text-primary" id="grand-total" data-value="{{ grand_total|int }}">{{ grand_total | vnd }}</strong>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+                                <i class="bi bi-check-circle"></i> <span id="submit-text">Đặt hàng</span>
+                            </button>
+                            <a href="{{ url_for('site.cart') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Quay lại giỏ hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shipping Info - REMOVED -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6><i class="bi bi-truck"></i> Thông tin giao hàng</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><small>• Miễn phí vận chuyển toàn quốc</small></li>
+                            <li><small>• Giao hàng 1-3 ngày</small></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include our checkout.js -->
+<script src="{{ url_for('static', filename='js/checkout.js') }}"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('form');
+        const momoInfo = document.getElementById('momo-info');
+        const submitBtn = document.getElementById('submit-btn');
+        const submitText = document.getElementById('submit-text');
+
+        // Payment method change handler
+        function handlePaymentMethodChange() {
+            const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+
+            if (selectedPayment && selectedPayment.value === 'MOMO') {
+                momoInfo.style.display = 'block';
+                submitText.textContent = 'Thanh toán qua MoMo';
+            } else {
+                momoInfo.style.display = 'none';
+                submitText.textContent = 'Đặt hàng';
+            }
+            submitBtn.disabled = false;
+        }
+
+        // Add event listeners
+        document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+            radio.addEventListener('change', handlePaymentMethodChange);
+        });
+
+        // Initial setup
+        handlePaymentMethodChange();
+
+        // Coupon quick pick
+        const couponInput = document.querySelector('input[name="coupon_code"]');
+        document.querySelectorAll('.coupon-pick').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (couponInput) couponInput.value = btn.getAttribute('data-code') || '';
+            });
+        });
+        const applyBtn = document.getElementById('apply-coupon-btn');
+        const phoneInput = document.querySelector('input[name="phone"]');
+        const discountRow = document.getElementById('discount-row');
+        const discountAmountEl = document.getElementById('discount-amount');
+        const discountLabelEl = document.getElementById('discount-label');
+        const feedbackEl = document.getElementById('coupon-feedback');
+        const subtotalEl = document.getElementById('subtotal');
+        const grandTotalEl = document.getElementById('grand-total');
+
+        function formatVnd(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND',
+                maximumFractionDigits: 0
+            }).format(amount || 0);
+        }
+
+        function getSubtotalValue() {
+            if (!subtotalEl) return 0;
+            const fromData = parseInt(subtotalEl.getAttribute('data-value') || '0', 10);
+            return Number.isNaN(fromData) ? 0 : fromData;
+        }
+
+        function resetDiscountUI(message = '') {
+            const subtotal = getSubtotalValue();
+            if (discountRow) discountRow.style.display = 'none';
+            if (grandTotalEl) {
+                grandTotalEl.textContent = formatVnd(subtotal);
+                grandTotalEl.setAttribute('data-value', String(subtotal));
+            }
+            if (feedbackEl) {
+                feedbackEl.className = 'd-block mb-2 text-danger';
+                feedbackEl.textContent = message;
+            }
+        }
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', async () => {
+                if (!couponInput) return;
+
+                const code = (couponInput.value || '').trim();
+                if (!code) {
+                    resetDiscountUI('Vui lòng nhập mã ưu đãi.');
+                    couponInput.focus();
+                    return;
+                }
+
+                const phone = (phoneInput && phoneInput.value ? phoneInput.value.trim() : '');
+                if (!phone) {
+                    resetDiscountUI('Vui lòng nhập số điện thoại để áp mã ưu đãi.');
+                    if (phoneInput) phoneInput.focus();
+                    return;
+                }
+
+                try {
+                    const response = await fetch('{{ url_for("site.preview_checkout_discount") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            coupon_code: code,
+                            phone: phone
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        resetDiscountUI(data.message || 'Không áp dụng được mã ưu đãi.');
+                        return;
+                    }
+
+                    if (discountRow) discountRow.style.display = 'flex';
+                    if (discountAmountEl) {
+                        discountAmountEl.textContent = `-${formatVnd(data.discount_amount || 0)}`;
+                    }
+                    if (discountLabelEl) {
+                        discountLabelEl.textContent = `Giảm giá (${data.discount_code || code}):`;
+                    }
+                    if (grandTotalEl) {
+                        grandTotalEl.textContent = formatVnd(data.grand_total || 0);
+                        grandTotalEl.setAttribute('data-value', String(data.grand_total || 0));
+                    }
+                    if (feedbackEl) {
+                        feedbackEl.className = 'd-block mb-2 text-success';
+                        feedbackEl.textContent = 'Áp mã thành công. Số tiền đã được trừ vào tổng thanh toán.';
+                    }
+                } catch (error) {
+                    resetDiscountUI('Không thể kiểm tra mã lúc này, vui lòng thử lại.');
+                }
+            });
+        }
+
+        // Check if user is logged in from data attribute
+        const isLoggedIn = form.getAttribute('data-logged-in') === 'true';
+
+        // Highlight pre-filled fields for user awareness
+        if (isLoggedIn) {
+            const customerNameField = document.querySelector('input[name="customer_name"]');
+            const phoneField = document.querySelector('input[name="phone"]');
+
+            // Add subtle visual indication for pre-filled fields
+            if (customerNameField && customerNameField.value.trim()) {
+                customerNameField.classList.add('border-primary');
+                customerNameField.style.backgroundColor = '#f8f9ff';
+            }
+
+            if (phoneField && phoneField.value.trim()) {
+                phoneField.classList.add('border-primary');
+                phoneField.style.backgroundColor = '#f8f9ff';
+            }
+
+            // Remove visual indication when user starts typing
+            [customerNameField, phoneField].forEach(field => {
+                if (field) {
+                    field.addEventListener('input', function () {
+                        this.classList.remove('border-primary');
+                        this.style.backgroundColor = '';
+                    });
+                }
+            });
+        }
+
+        // Form validation
+        form.addEventListener('submit', function (e) {
+            const requiredFields = form.querySelectorAll('input[required], select[required]');
+            let isValid = true;
+
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    isValid = false;
+                    field.classList.add('is-invalid');
+                } else {
+                    field.classList.remove('is-invalid');
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                alert('Vui lòng điền đầy đủ thông tin bắt buộc');
+            }
+        });
+    });
+</script>
+{% endblock %}

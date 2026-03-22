@@ -1,0 +1,337 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Quản lý đơn hàng{% endblock %}
+{% block page_subtitle %}Xem và quản lý đơn hàng{% endblock %}
+
+{% block content %}
+{# Import order helpers for consistent status display #}
+{% from 'admin/_order_helpers.html' import render_order_status, render_payment_status, render_payment_method, render_admin_actions %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="input-group">
+            <select class="form-select" id="statusFilter" onchange="filterByStatus()">
+                <option value="">Tất cả trạng thái</option>
+                <option value="pending" {{ 'selected' if status == 'pending' }}>Chờ xử lý</option>
+                <option value="waiting_admin_confirmation" {{ 'selected' if status == 'waiting_admin_confirmation' }}>Chờ xác nhận</option>
+                <option value="confirmed" {{ 'selected' if status == 'confirmed' }}>Đã xác nhận</option>
+                <option value="fulfilled" {{ 'selected' if status == 'fulfilled' }}>Đang giao hàng</option>
+                <option value="completed" {{ 'selected' if status == 'completed' }}>Đã giao hàng</option>
+                <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>Đã hủy</option>
+            </select>
+            <button class="btn btn-outline-secondary" type="button" onclick="filterByStatus()">
+                <i class="fas fa-filter"></i>
+            </button>
+        </div>
+    </div>
+    <div class="col-md-6 text-end">
+        <button class="btn btn-outline-primary" onclick="refreshOrders()">
+            <i class="fas fa-sync-alt"></i> Làm mới
+        </button>
+    </div>
+</div>
+
+<div class="card table-custom">
+    <div class="card-header">
+        <h5 class="card-title mb-0 text-dark">
+            <i class="fas fa-shopping-cart"></i> Danh sách đơn hàng ({{ total }} đơn hàng)
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đơn hàng</th>
+                        <th>Khách hàng</th>
+                        <th>Số điện thoại</th>
+                        <th>Tổng tiền</th>
+                        <th>Phương thức thanh toán</th>
+                        <th>Trạng thái thanh toán</th>
+                        <th>Trạng thái đơn hàng</th>
+                        <th>Ngày tạo</th>
+                        <th style="min-width: 200px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" 
+                               class="text-decoration-none">
+                                <strong class="text-primary">{{ order.order_code }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ order.customer_name }}</td>
+                        <td>{{ order.phone }}</td>
+                        <td>
+                            <strong class="text-success">
+                                {{ "{:,.0f}".format(order.grand_total) }} VNĐ
+                            </strong>
+                        </td>
+                        <td>
+                            {{ render_payment_method(order) }}
+                        </td>
+                        <td>
+                            {{ render_payment_status(order) }}
+                        </td>
+                        <td>
+                            {{ render_order_status(order) }}
+                        </td>
+                        <td>
+                            <small class="text-muted">
+                                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at }}
+                            </small>
+                        </td>
+                        <td>
+                            {{ render_admin_actions(order) }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4">
+                            <div class="text-muted">
+                                <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                                <p>Không có đơn hàng nào</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if total > per_page %}
+<nav aria-label="Order pagination" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% set total_pages = (total + per_page - 1) // per_page %}
+        {% set current_page = page %}
+        
+        <!-- Previous Page -->
+        {% if current_page > 1 %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.orders', page=current_page-1, status=status) }}">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+        </li>
+        {% endif %}
+        
+        <!-- Page Numbers -->
+        {% for page_num in range(1, total_pages + 1) %}
+            {% if page_num == current_page %}
+            <li class="page-item active">
+                <span class="page-link">{{ page_num }}</span>
+            </li>
+            {% elif page_num <= 3 or page_num > total_pages - 3 or (page_num >= current_page - 2 and page_num <= current_page + 2) %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.orders', page=page_num, status=status) }}">{{ page_num }}</a>
+            </li>
+            {% elif page_num == 4 or page_num == total_pages - 3 %}
+            <li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>
+            {% endif %}
+        {% endfor %}
+        
+        <!-- Next Page -->
+        {% if current_page < total_pages %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.orders', page=current_page+1, status=status) }}">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<script>
+function filterByStatus() {
+    const statusFilter = document.getElementById('statusFilter');
+    const selectedStatus = statusFilter.value;
+    const url = new URL(window.location);
+    
+    if (selectedStatus) {
+        url.searchParams.set('status', selectedStatus);
+    } else {
+        url.searchParams.delete('status');
+    }
+    
+    url.searchParams.delete('page'); // Reset to first page when filtering
+    window.location.href = url.toString();
+}
+
+function refreshOrders() {
+    window.location.reload();
+}
+
+function updateOrderStatus(orderId, newStatus) {
+    const statusText = {
+        'cancelled': 'hủy'
+    };
+    
+    if (confirm(`Bạn có chắc chắn muốn ${statusText[newStatus]} đơn hàng này?`)) {
+        fetch(`/admin/orders/${orderId}/status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                status: newStatus
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('error', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi cập nhật trạng thái đơn hàng');
+        });
+    }
+}
+
+function confirmOrder(orderCode) {
+    if (confirm('Bạn có chắc chắn muốn xác nhận đơn hàng này?')) {
+        fetch(`/admin/orders/${orderCode}/confirm`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('error', data.error || 'Có lỗi xảy ra');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi xác nhận đơn hàng');
+        });
+    }
+}
+
+function markFulfilled(orderCode) {
+    if (confirm('Bạn có chắc chắn muốn bắt đầu giao hàng cho đơn hàng này?')) {
+        fetch(`/admin/orders/${orderCode}/mark-fulfilled`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('error', data.error || 'Có lỗi xảy ra');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi bắt đầu giao hàng');
+        });
+    }
+}
+
+// DEPRECATED: markDelivered and markReceived functions - no longer needed
+// Users now confirm receipt directly from fulfilled status
+/*
+function markDelivered(orderCode) {
+    if (confirm('Bạn có chắc chắn muốn đánh dấu đơn hàng này đã giao hàng?')) {
+        fetch(`/admin/orders/${orderCode}/mark-delivered`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('error', data.error || 'Có lỗi xảy ra');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi đánh dấu đã giao hàng');
+        });
+    }
+}
+
+function markReceived(orderCode) {
+    if (confirm('Xác nhận khách hàng đã nhận hàng? Đơn hàng sẽ được đánh dấu hoàn toàn kết thúc.')) {
+        fetch(`/admin/orders/${orderCode}/mark-received`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('success', data.message);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('error', data.error || 'Có lỗi xảy ra');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi xác nhận đã nhận hàng');
+        });
+    }
+}
+*/
+
+function getCsrfToken() {
+    // Get CSRF token from meta tag
+    const token = document.querySelector('meta[name="csrf-token"]');
+    return token ? token.getAttribute('content') : '';
+}
+
+function showAlert(type, message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '20px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}
